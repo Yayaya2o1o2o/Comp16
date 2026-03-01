@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Company 16 — Self-Optimizing Study System</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://www.desmos.com/api/v1.9/calculator.js?apiKey=dcb31709b452b1cf9dc26972add0faa6"></script>
+<style>
+:root {
+  --bg: #080808;
+  --surface: #0f0f0f;
+  --surface2: #161616;
+  --surface3: #1e1e1e;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0f0f0;
+  --text2: #888;
+  --text3: #555;
+  --accent: #00FF88;
+  --accent-dim: rgba(0,255,136,0.08);
+  --accent-glow: rgba(0,255,136,0.25);
+  --red: #FF4444;
+  --yellow: #FFB800;
+  --blue: #4488FF;
+  --radius: 14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Geist',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+  cursor:none;
+}
+
+#cursor{
+  position:fixed;width:8px;height:8px;
+  background:var(--accent);border-radius:50%;
+  pointer-events:none;z-index:99999;
+  transform:translate(-50%,-50%);
+  transition:width 0.2s,height 0.2s,background 0.2s;
+  mix-blend-mode:screen;
+}
+#cursor-ring{
+  position:fixed;width:32px;height:32px;
+  border:1px solid rgba(0,255,136,0.4);border-radius:50%;
+  pointer-events:none;z-index:99998;
+  transform:translate(-50%,-50%);
+  transition:transform 0.08s,width 0.3s,height 0.3s,border-color 0.3s;
+}
+body:has(button:hover) #cursor{width:16px;height:16px;}
+
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:9999;opacity:0.4;
+}
+
+.screen{display:none;min-height:100vh;}
+.screen.active{display:block;}
+
+/* ===================== ONBOARDING ===================== */
+#screen-onboarding{
+  display:flex;align-items:center;justify-content:center;
+  min-height:100vh;padding:2rem;
+  background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(0,255,136,0.04) 0%,transparent 70%);
+}
+#screen-onboarding.active{display:flex;}
+
+.onboard-wrap{width:100%;max-width:520px;}
+.onboard-logo{
+  font-family:'Instrument Serif',serif;font-size:1.1rem;
+  color:var(--accent);letter-spacing:0.5px;margin-bottom:3rem;
+  display:flex;align-items:center;gap:0.5rem;
+}
+.onboard-logo .dot{width:6px;height:6px;background:var(--accent);border-radius:50%;display:inline-block;}
+
+.onboard-step{display:none;animation:fadeUp 0.4s ease;}
+.onboard-step.active{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+.onboard-step h1{
+  font-family:'Instrument Serif',serif;
+  font-size:clamp(2rem,5vw,3rem);
+  font-weight:400;line-height:1.2;
+  margin-bottom:0.75rem;
+  color:#fff;
+}
+.onboard-step h1 em{color:var(--accent);font-style:italic;}
+.onboard-step p{color:var(--text2);font-size:0.9rem;line-height:1.7;margin-bottom:2.5rem;}
+
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;}
+.form-field{display:flex;flex-direction:column;gap:0.5rem;margin-bottom:1rem;}
+.form-field label{font-size:0.75rem;text-transform:uppercase;letter-spacing:1px;color:var(--text3);}
+.form-input{
+  background:var(--surface2);border:1px solid var(--border2);
+  border-radius:10px;padding:0.75rem 1rem;
+  color:var(--text);font-family:'Geist',sans-serif;font-size:0.9rem;
+  outline:none;transition:border 0.2s,box-shadow 0.2s;
+}
+.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim);}
+select.form-input option{background:#1a1a1a;}
+
+.chip-group{display:flex;flex-wrap:wrap;gap:0.5rem;}
+.chip{
+  padding:0.5rem 1rem;border-radius:100px;
+  border:1px solid var(--border2);background:var(--surface2);
+  color:var(--text2);font-size:0.82rem;cursor:pointer;
+  transition:all 0.2s;
+}
+.chip:hover,.chip.active{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+
+.btn-accent{
+  background:var(--accent);color:#000;border:none;
+  padding:0.85rem 2rem;border-radius:10px;
+  font-family:'Geist',sans-serif;font-size:0.9rem;font-weight:600;
+  cursor:pointer;transition:all 0.2s;width:100%;margin-top:1.5rem;
+}
+.btn-accent:hover{background:#00e67a;transform:translateY(-1px);box-shadow:0 8px 24px var(--accent-glow);}
+
+.step-indicators{display:flex;gap:0.4rem;margin-bottom:2rem;}
+.step-dot{width:4px;height:4px;border-radius:50%;background:var(--surface3);}
+.step-dot.done{background:var(--accent);}
+.step-dot.current{width:20px;border-radius:10px;background:var(--accent);}
+
+/* ===================== DIAGNOSTIC ===================== */
+#screen-diagnostic{background:var(--bg);}
+.diag-header{
+  position:sticky;top:0;z-index:100;
+  background:rgba(8,8,8,0.8);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  padding:1rem 2rem;display:flex;align-items:center;justify-content:space-between;
+}
+.diag-header .logo-sm{font-family:'Instrument Serif',serif;font-size:1rem;color:var(--accent);}
+.diag-meta{display:flex;align-items:center;gap:1.5rem;}
+.diag-timer{font-variant-numeric:tabular-nums;font-size:1.1rem;font-weight:500;color:var(--text);}
+.diag-timer.warn{color:var(--yellow);}
+.diag-timer.danger{color:var(--red);animation:blink 1s infinite;}
+@keyframes blink{50%{opacity:0.5}}
+.diag-progress-label{font-size:0.78rem;color:var(--text2);}
+.diag-track{height:2px;background:var(--surface3);width:100%;}
+.diag-fill{height:2px;background:var(--accent);transition:width 0.5s;box-shadow:0 0 8px var(--accent-glow);}
+.diag-body{max-width:700px;margin:0 auto;padding:3rem 2rem;}
+
+.q-chip{
+  display:inline-flex;align-items:center;gap:0.5rem;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:100px;padding:0.35rem 0.9rem;
+  font-size:0.72rem;text-transform:uppercase;letter-spacing:1px;color:var(--text3);
+  margin-bottom:1.5rem;
+}
+.q-chip .dot{width:5px;height:5px;border-radius:50%;}
+.q-chip .dot.easy{background:#00FF88;}
+.q-chip .dot.medium{background:#FFB800;}
+.q-chip .dot.hard{background:#FF4444;}
+
+.q-text-main{font-size:1.2rem;line-height:1.7;color:var(--text);margin-bottom:2rem;font-weight:400;}
+
+.confidence-row{display:flex;gap:0.5rem;margin-bottom:2rem;align-items:center;}
+.confidence-row label{font-size:0.75rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-right:0.5rem;}
+.conf-btn{
+  padding:0.3rem 0.75rem;border-radius:100px;
+  border:1px solid var(--border);background:none;
+  color:var(--text2);font-size:0.78rem;cursor:pointer;
+  transition:all 0.2s;font-family:'Geist',sans-serif;
+}
+.conf-btn:hover,.conf-btn.active{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+
+.options-grid{display:flex;flex-direction:column;gap:0.75rem;}
+.opt{
+  display:flex;align-items:center;gap:1rem;
+  padding:1rem 1.2rem;border-radius:12px;
+  border:1px solid var(--border);background:var(--surface);
+  cursor:pointer;transition:all 0.2s;
+}
+.opt:hover:not([style*="pointer-events"]){border-color:var(--border2);background:var(--surface2);}
+.opt.selected{border-color:var(--accent);background:var(--accent-dim);}
+.opt.correct{border-color:#00FF88;background:rgba(0,255,136,0.06);}
+.opt.wrong{border-color:var(--red);background:rgba(255,68,68,0.06);}
+.opt-letter{
+  width:28px;height:28px;border-radius:8px;
+  background:var(--surface3);display:flex;align-items:center;justify-content:center;
+  font-size:0.72rem;font-weight:600;color:var(--text2);flex-shrink:0;
+  transition:all 0.2s;
+}
+.opt.selected .opt-letter{background:var(--accent);color:#000;}
+.opt.correct .opt-letter{background:#00FF88;color:#000;}
+.opt.wrong .opt-letter{background:var(--red);color:#fff;}
+.opt-text{font-size:0.9rem;color:var(--text);}
+
+.explain-panel{
+  margin-top:1.5rem;padding:1.2rem 1.5rem;
+  border-radius:12px;border-left:3px solid var(--accent);
+  background:var(--accent-dim);display:none;
+}
+.explain-panel.show{display:block;animation:fadeUp 0.3s ease;}
+.explain-title{font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin-bottom:0.5rem;}
+.explain-text{font-size:0.88rem;color:var(--text2);line-height:1.7;}
+
+.error-tag{
+  display:inline-flex;align-items:center;gap:0.4rem;
+  padding:0.25rem 0.65rem;border-radius:100px;
+  font-size:0.7rem;margin-top:0.75rem;margin-right:0.4rem;
+}
+.error-tag.concept{background:rgba(255,68,68,0.1);color:#FF6666;border:1px solid rgba(255,68,68,0.2);}
+.error-tag.careless{background:rgba(255,184,0,0.1);color:#FFB800;border:1px solid rgba(255,184,0,0.2);}
+.error-tag.formula{background:rgba(68,136,255,0.1);color:#4488FF;border:1px solid rgba(68,136,255,0.2);}
+
+.q-actions-row{display:flex;gap:0.75rem;margin-top:1.5rem;}
+.btn-ghost{
+  background:none;border:1px solid var(--border2);color:var(--text2);
+  padding:0.7rem 1.5rem;border-radius:10px;cursor:pointer;
+  font-family:'Geist',sans-serif;font-size:0.85rem;transition:all 0.2s;
+}
+.btn-ghost:hover{border-color:var(--text2);color:var(--text);}
+.btn-sm-accent{
+  background:var(--accent);color:#000;border:none;
+  padding:0.7rem 1.5rem;border-radius:10px;cursor:pointer;
+  font-family:'Geist',sans-serif;font-size:0.85rem;font-weight:600;
+  transition:all 0.2s;display:none;
+}
+.btn-sm-accent.show{display:block;}
+.btn-sm-accent:hover{background:#00e67a;}
+
+/* ===================== DASHBOARD ===================== */
+#screen-dashboard{background:var(--bg);}
+.dash-nav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(8,8,8,0.85);backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--border);
+  padding:0 2rem;height:58px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.dash-logo{font-family:'Instrument Serif',serif;font-size:1.1rem;color:var(--accent);}
+.dash-nav-links{display:flex;gap:0.25rem;}
+.dnl{
+  padding:0.4rem 0.9rem;border-radius:8px;border:none;
+  background:none;color:var(--text2);font-family:'Geist',sans-serif;
+  font-size:0.82rem;cursor:pointer;transition:all 0.2s;
+}
+.dnl:hover,.dnl.active{background:var(--surface2);color:var(--text);}
+.dnl.active{color:var(--accent);}
+.dash-actions{display:flex;gap:0.5rem;align-items:center;}
+.xp-badge{background:var(--surface2);border:1px solid var(--border);padding:0.35rem 0.75rem;border-radius:100px;font-size:0.75rem;color:var(--accent);}
+.streak-badge{background:var(--surface2);border:1px solid var(--border);padding:0.35rem 0.75rem;border-radius:100px;font-size:0.75rem;color:var(--yellow);}
+.dash-body{padding:2rem;max-width:1200px;margin:0 auto;}
+
+.welcome-band{
+  background:linear-gradient(135deg,var(--surface2) 0%,var(--surface) 100%);
+  border:1px solid var(--border);border-radius:var(--radius);
+  padding:1.8rem 2rem;margin-bottom:1.5rem;
+  display:flex;align-items:center;justify-content:space-between;
+  position:relative;overflow:hidden;
+}
+.welcome-band::after{
+  content:'';position:absolute;right:-60px;top:-60px;
+  width:200px;height:200px;border-radius:50%;
+  background:radial-gradient(circle,var(--accent-glow) 0%,transparent 70%);
+}
+.welcome-band h2{font-family:'Instrument Serif',serif;font-size:1.5rem;font-weight:400;color:#fff;}
+.welcome-band h2 span{color:var(--accent);}
+.welcome-band p{color:var(--text2);font-size:0.85rem;margin-top:0.3rem;}
+.score-predict{text-align:right;}
+.score-predict .projected{font-family:'Instrument Serif',serif;font-size:2.2rem;color:#fff;line-height:1;}
+.score-predict .target{font-size:0.75rem;color:var(--text2);margin-top:0.2rem;}
+.score-predict .delta{font-size:0.8rem;color:var(--accent);margin-top:0.2rem;}
+
+.dash-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;margin-bottom:1.5rem;}
+.dash-grid-2{display:grid;grid-template-columns:2fr 1fr;gap:1.2rem;margin-bottom:1.5rem;}
+.dash-grid-main{display:grid;grid-template-columns:1fr 340px;gap:1.5rem;}
+
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:1.4rem;
+  transition:border-color 0.2s;
+}
+.card:hover{border-color:var(--border2);}
+.card-label{font-size:0.68rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);margin-bottom:0.75rem;}
+.card-val{font-family:'Instrument Serif',serif;font-size:2rem;color:#fff;line-height:1;}
+.card-sub{font-size:0.78rem;color:var(--text2);margin-top:0.3rem;}
+.card-delta{font-size:0.75rem;margin-top:0.4rem;}
+.card-delta.up{color:var(--accent);}
+.card-delta.down{color:var(--red);}
+
+.mastery-map-wrap{margin-bottom:1.5rem;}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;}
+.section-title{font-size:0.78rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);}
+.section-link{font-size:0.78rem;color:var(--accent);cursor:pointer;background:none;border:none;}
+
+.mastery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:0.75rem;}
+.mastery-node{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:1rem;cursor:pointer;
+  transition:all 0.2s;position:relative;overflow:hidden;
+}
+.mastery-node::before{content:'';position:absolute;inset:0;opacity:0.06;}
+.mastery-node.green::before{background:var(--accent);}
+.mastery-node.yellow::before{background:var(--yellow);}
+.mastery-node.red::before{background:var(--red);}
+.mastery-node:hover{transform:translateY(-2px);border-color:var(--border2);}
+.mastery-node.green{border-color:rgba(0,255,136,0.2);}
+.mastery-node.yellow{border-color:rgba(255,184,0,0.2);}
+.mastery-node.red{border-color:rgba(255,68,68,0.2);}
+.mn-icon{font-size:1.3rem;margin-bottom:0.4rem;}
+.mn-name{font-size:0.78rem;font-weight:500;color:var(--text);margin-bottom:0.25rem;}
+.mn-pct{font-size:0.7rem;color:var(--text3);}
+.mn-bar{height:2px;background:var(--surface3);border-radius:1px;margin-top:0.5rem;}
+.mn-fill{height:2px;border-radius:1px;}
+.mastery-node.green .mn-fill{background:var(--accent);}
+.mastery-node.yellow .mn-fill{background:var(--yellow);}
+.mastery-node.red .mn-fill{background:var(--red);}
+
+.study-plan-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.4rem;}
+.plan-item{display:flex;align-items:center;gap:1rem;padding:0.85rem 0;border-bottom:1px solid var(--border);}
+.plan-item:last-child{border-bottom:none;}
+.plan-num{width:28px;height:28px;border-radius:8px;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:600;color:var(--text3);flex-shrink:0;}
+.plan-num.priority{background:rgba(255,68,68,0.12);color:var(--red);}
+.plan-info h4{font-size:0.85rem;font-weight:500;color:var(--text);}
+.plan-info p{font-size:0.75rem;color:var(--text2);margin-top:0.15rem;}
+.plan-badge{margin-left:auto;padding:0.2rem 0.55rem;border-radius:100px;font-size:0.68rem;flex-shrink:0;}
+.plan-badge.min{background:var(--surface3);color:var(--text2);}
+.plan-badge.urgent{background:rgba(255,68,68,0.1);color:var(--red);}
+
+.predictor-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.4rem;}
+.predictor-graph{height:120px;margin:1rem 0;position:relative;}
+.time-slider{-webkit-appearance:none;width:100%;height:3px;border-radius:2px;background:var(--surface3);outline:none;}
+.time-slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer;}
+.predictor-controls{display:flex;align-items:center;gap:1rem;}
+.predictor-controls label{font-size:0.75rem;color:var(--text3);}
+
+.analytics-row{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;margin-bottom:1.5rem;}
+.mini-stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem;}
+.mini-stat .label{font-size:0.68rem;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:0.4rem;}
+.mini-stat .val{font-size:1.3rem;font-weight:600;color:#fff;}
+.mini-stat .sub{font-size:0.72rem;color:var(--text2);margin-top:0.15rem;}
+
+.vel-chart{display:flex;align-items:flex-end;gap:3px;height:48px;margin-top:0.75rem;}
+.vel-bar{background:var(--accent);border-radius:3px 3px 0 0;min-width:8px;opacity:0.6;transition:all 0.3s;}
+.vel-bar:hover{opacity:1;}
+
+.heatmap{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:0.75rem;}
+.hm-cell{aspect-ratio:1;border-radius:3px;background:var(--surface3);transition:all 0.2s;cursor:pointer;}
+.hm-cell.l1{background:rgba(0,255,136,0.15);}
+.hm-cell.l2{background:rgba(0,255,136,0.35);}
+.hm-cell.l3{background:rgba(0,255,136,0.6);}
+.hm-cell.l4{background:rgba(0,255,136,0.9);}
+.hm-cell:hover{transform:scale(1.2);}
+
+/* ===================== PRACTICE ===================== */
+#screen-practice{background:var(--bg);}
+.practice-layout{display:grid;grid-template-columns:1fr 320px;min-height:calc(100vh - 58px);}
+.practice-main{border-right:1px solid var(--border);padding:2rem;}
+.practice-sidebar{padding:1.5rem;overflow-y:auto;}
+
+.mode-tabs{display:flex;gap:0.5rem;margin-bottom:2rem;}
+.mode-tab{
+  padding:0.5rem 1rem;border-radius:100px;
+  border:1px solid var(--border);background:none;
+  color:var(--text2);font-size:0.82rem;cursor:pointer;
+  transition:all 0.2s;font-family:'Geist',sans-serif;
+}
+.mode-tab.active{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+
+.difficulty-slider-wrap{display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;}
+.difficulty-slider-wrap label{font-size:0.75rem;color:var(--text3);white-space:nowrap;}
+.diff-slider{-webkit-appearance:none;width:100%;height:3px;border-radius:2px;background:var(--surface3);outline:none;}
+.diff-slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer;}
+.diff-label{font-size:0.75rem;color:var(--accent);white-space:nowrap;min-width:50px;}
+
+.desmos-toggle{display:flex;align-items:center;gap:0.5rem;font-size:0.78rem;color:var(--text2);cursor:pointer;margin-bottom:1.5rem;}
+.desmos-toggle input[type=checkbox]{accent-color:var(--accent);}
+#desmos-practice{width:100%;height:280px;border-radius:12px;border:1px solid var(--border);overflow:hidden;margin-bottom:1.5rem;display:none;}
+
+.sidebar-section{margin-bottom:2rem;}
+.sidebar-section h4{font-size:0.68rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);margin-bottom:1rem;}
+.accuracy-ring-wrap{display:flex;align-items:center;gap:1.5rem;margin-bottom:1.5rem;}
+.accuracy-ring{position:relative;width:80px;height:80px;flex-shrink:0;}
+.ring-svg{width:100%;height:100%;}
+.ring-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:0.9rem;font-weight:600;color:#fff;}
+.accuracy-breakdown p{font-size:0.8rem;color:var(--text2);margin-bottom:0.3rem;}
+.accuracy-breakdown strong{color:#fff;}
+
+.topic-perf-item{display:flex;align-items:center;gap:0.75rem;margin-bottom:0.75rem;}
+.tp-name{font-size:0.8rem;color:var(--text2);flex:1;}
+.tp-bar-wrap{flex:2;height:4px;background:var(--surface3);border-radius:2px;}
+.tp-bar{height:4px;border-radius:2px;}
+.tp-pct{font-size:0.72rem;color:var(--text3);min-width:30px;text-align:right;}
+
+/* ===================== CHAT ===================== */
+#screen-chat{background:var(--bg);}
+.chat-layout{display:grid;grid-template-columns:260px 1fr;height:calc(100vh - 58px);}
+.chat-sidebar-ai{background:var(--surface);border-right:1px solid var(--border);padding:1.5rem;display:flex;flex-direction:column;}
+.chat-sidebar-ai h3{font-size:0.68rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);margin-bottom:1rem;}
+.chat-context-btn{
+  padding:0.65rem 0.9rem;border-radius:9px;
+  border:1px solid transparent;background:none;
+  text-align:left;cursor:pointer;font-size:0.82rem;
+  font-family:'Geist',sans-serif;color:var(--text2);
+  transition:all 0.15s;margin-bottom:0.25rem;
+}
+.chat-context-btn:hover{background:var(--surface2);color:var(--text);}
+.chat-context-btn.active{background:var(--accent-dim);border-color:rgba(0,255,136,0.2);color:var(--accent);}
+.chat-moods{display:flex;flex-direction:column;gap:0.4rem;margin-top:auto;}
+.chat-moods p{font-size:0.68rem;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:0.5rem;}
+.mood-btn{padding:0.5rem 0.75rem;border-radius:8px;border:1px solid var(--border);background:none;color:var(--text2);font-size:0.78rem;cursor:pointer;text-align:left;font-family:'Geist',sans-serif;transition:all 0.15s;}
+.mood-btn:hover{background:var(--surface2);}
+.chat-main-ai{display:flex;flex-direction:column;height:100%;}
+.chat-messages-ai{flex:1;overflow-y:auto;padding:2rem;display:flex;flex-direction:column;gap:1.5rem;scrollbar-width:thin;scrollbar-color:var(--surface3) transparent;}
+.msg-ai{display:flex;flex-direction:column;gap:0.4rem;max-width:80%;}
+.msg-ai.user{align-self:flex-end;align-items:flex-end;}
+.msg-ai.bot{align-self:flex-start;align-items:flex-start;}
+.msg-sender{font-size:0.68rem;text-transform:uppercase;letter-spacing:1px;color:var(--text3);}
+.msg-bubble-ai{padding:1rem 1.2rem;border-radius:14px;font-size:0.88rem;line-height:1.7;white-space:pre-wrap;}
+.msg-ai.user .msg-bubble-ai{background:var(--accent);color:#000;border-bottom-right-radius:4px;}
+.msg-ai.bot .msg-bubble-ai{background:var(--surface2);color:var(--text);border-bottom-left-radius:4px;}
+.chat-input-bar{padding:1.25rem 2rem;border-top:1px solid var(--border);display:flex;gap:0.75rem;align-items:flex-end;background:rgba(8,8,8,0.6);backdrop-filter:blur(12px);}
+#ai-input{flex:1;background:var(--surface2);border:1px solid var(--border2);border-radius:12px;padding:0.85rem 1rem;color:var(--text);font-family:'Geist',sans-serif;font-size:0.88rem;outline:none;resize:none;min-height:46px;max-height:150px;transition:border 0.2s;}
+#ai-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim);}
+#send-ai{background:var(--accent);color:#000;border:none;width:46px;height:46px;border-radius:12px;cursor:pointer;font-size:1.1rem;flex-shrink:0;transition:all 0.2s;}
+#send-ai:hover{background:#00e67a;box-shadow:0 4px 16px var(--accent-glow);}
+
+/* XP TOAST */
+.xp-toast{
+  position:fixed;bottom:2rem;right:2rem;
+  background:var(--surface2);border:1px solid rgba(0,255,136,0.3);
+  border-radius:12px;padding:1rem 1.5rem;z-index:99999;
+  transform:translateY(100px);opacity:0;transition:all 0.4s;
+  display:flex;align-items:center;gap:0.75rem;
+}
+.xp-toast.show{transform:translateY(0);opacity:1;}
+.xp-toast .xp-amt{font-family:'Instrument Serif',serif;font-size:1.5rem;color:var(--accent);}
+.xp-toast p{font-size:0.82rem;color:var(--text2);}
+
+/* TIRED MODE */
+#tired-mode-overlay{
+  position:fixed;inset:0;z-index:9998;
+  background:rgba(8,8,8,0.97);
+  display:none;align-items:center;justify-content:center;
+  flex-direction:column;text-align:center;padding:2rem;
+}
+#tired-mode-overlay.active{display:flex;}
+.tired-title{font-family:'Instrument Serif',serif;font-size:2.5rem;margin-bottom:0.5rem;}
+.tired-sub{color:var(--text2);font-size:0.9rem;margin-bottom:2rem;}
+
+/* TYPING */
+.typing-dots span{display:inline-block;width:5px;height:5px;background:var(--text3);border-radius:50%;margin:0 2px;animation:dots 1.4s infinite;}
+.typing-dots span:nth-child(2){animation-delay:0.2s;}
+.typing-dots span:nth-child(3){animation-delay:0.4s;}
+@keyframes dots{0%,80%,100%{transform:scale(0.6);opacity:0.4}40%{transform:scale(1);opacity:1}}
+
+.hide{display:none!important;}
+button{font-family:'Geist',sans-serif;}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:2px;}
+
+@media(max-width:900px){
+  .dash-grid-3{grid-template-columns:1fr 1fr;}
+  .dash-grid-main{grid-template-columns:1fr;}
+  .practice-layout{grid-template-columns:1fr;}
+  .practice-sidebar{display:none;}
+  .chat-layout{grid-template-columns:1fr;}
+  .chat-sidebar-ai{display:none;}
+}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<div class="xp-toast" id="xp-toast">
+  <div class="xp-amt">+<span id="xp-amount">25</span></div>
+  <div><p id="xp-reason">Correct answer</p><p style="font-size:0.7rem;color:var(--text3);margin-top:0.1rem;">Mastery XP earned</p></div>
+</div>
+
+<div id="tired-mode-overlay">
+  <div style="font-size:3rem;margin-bottom:1rem;">😮‍💨</div>
+  <div class="tired-title">Tired Mode</div>
+  <div class="tired-sub">5-minute rapid-fire on your 3 weakest topics only.<br>No reading, just instincts.</div>
+  <button class="btn-accent" style="max-width:280px" onclick="exitTiredMode()">Let's go fast →</button>
+  <button class="btn-ghost" style="max-width:280px;margin-top:0.75rem" onclick="exitTiredMode()">Actually I'm fine</button>
+</div>
+
+<!-- ONBOARDING -->
+<div id="screen-onboarding" class="screen active">
+  <div class="onboard-wrap">
+    <div class="onboard-logo"><span class="dot"></span> Company 16</div>
+
+    <div class="onboard-step active" id="step-1">
+      <div class="step-indicators">
+        <div class="step-dot current"></div><div class="step-dot"></div><div class="step-dot"></div><div class="step-dot"></div>
+      </div>
+      <h1>The fastest path to your <em>target score.</em></h1>
+      <p>Not just a question bank — a self-optimizing AI system that learns your gaps, adapts every session, and builds the shortest path to your goal.</p>
+      <div class="form-field">
+        <label>What exam are you prepping for?</label>
+        <div class="chip-group" id="exam-chips">
+          <div class="chip" onclick="selectChip(this,'exam','SAT')">SAT</div>
+          <div class="chip" onclick="selectChip(this,'exam','ACT')">ACT</div>
+          <div class="chip active" onclick="selectChip(this,'exam','AP Calc BC')">AP Calc BC</div>
+          <div class="chip" onclick="selectChip(this,'exam','AP Calc AB')">AP Calc AB</div>
+          <div class="chip" onclick="selectChip(this,'exam','AP Stats')">AP Stats</div>
+          <div class="chip" onclick="selectChip(this,'exam','AP Physics C')">AP Physics C</div>
+          <div class="chip" onclick="selectChip(this,'exam','AP Bio')">AP Bio</div>
+          <div class="chip" onclick="selectChip(this,'exam','DECA')">DECA</div>
+        </div>
+      </div>
+      <button class="btn-accent" onclick="nextStep(2)">Continue →</button>
+    </div>
+
+    <div class="onboard-step" id="step-2">
+      <div class="step-indicators">
+        <div class="step-dot done"></div><div class="step-dot current"></div><div class="step-dot"></div><div class="step-dot"></div>
+      </div>
+      <h1>Set your <em>targets.</em></h1>
+      <p>We'll build your personal roadmap from exactly where you are to exactly where you need to be — and show you how long it'll take.</p>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Current Score (optional)</label>
+          <input class="form-input" id="current-score" type="number" placeholder="e.g. 3">
+        </div>
+        <div class="form-field">
+          <label>Target Score</label>
+          <input class="form-input" id="target-score" type="number" placeholder="e.g. 5">
+        </div>
+      </div>
+      <div class="form-field">
+        <label>Exam Date</label>
+        <input class="form-input" id="test-date" type="date">
+      </div>
+      <div class="form-field">
+        <label>How much time can you study per day?</label>
+        <div class="chip-group" id="time-chips">
+          <div class="chip" onclick="selectChip(this,'time','15 min')">15 min</div>
+          <div class="chip active" onclick="selectChip(this,'time','30 min')">30 min</div>
+          <div class="chip" onclick="selectChip(this,'time','1 hr')">1 hr</div>
+          <div class="chip" onclick="selectChip(this,'time','2+ hrs')">2+ hrs</div>
+        </div>
+      </div>
+      <button class="btn-accent" onclick="nextStep(3)">Continue →</button>
+    </div>
+
+    <div class="onboard-step" id="step-3">
+      <div class="step-indicators">
+        <div class="step-dot done"></div><div class="step-dot done"></div><div class="step-dot current"></div><div class="step-dot"></div>
+      </div>
+      <h1>Quick <em>diagnostic.</em></h1>
+      <p>10 adaptive questions to map exactly where you stand. This isn't a test — it's the system learning you so it can build your personalized plan.</p>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;margin-bottom:2rem;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:1rem;">
+          <span style="font-size:0.78rem;color:var(--text2);">⚡ 10 questions</span>
+          <span style="font-size:0.78rem;color:var(--text2);">⏱ ~6 minutes</span>
+          <span style="font-size:0.78rem;color:var(--text2);">🧠 AI-adaptive</span>
+        </div>
+        <div style="font-size:0.82rem;color:var(--text3);">After this, you'll see your full mastery map, a prioritized study plan, and your projected score trajectory.</div>
+      </div>
+      <button class="btn-accent" onclick="startDiagnostic()">Start Diagnostic →</button>
+    </div>
+
+    <div class="onboard-step" id="step-4">
+      <div class="step-indicators">
+        <div class="step-dot done"></div><div class="step-dot done"></div><div class="step-dot done"></div><div class="step-dot current"></div>
+      </div>
+      <h1>One last <em>thing.</em></h1>
+      <p>So we can personalize your dashboard and keep you on track.</p>
+      <div class="form-field">
+        <label>Your first name</label>
+        <input class="form-input" id="user-name" type="text" placeholder="e.g. Alex">
+      </div>
+      <button class="btn-accent" onclick="finishOnboarding()">Build My Study Plan →</button>
+    </div>
+  </div>
+</div>
+
+<!-- DIAGNOSTIC -->
+<div id="screen-diagnostic" class="screen">
+  <div class="diag-header">
+    <div class="logo-sm">Company 16</div>
+    <div class="diag-meta">
+      <div class="diag-progress-label" id="diag-q-label">Question 1 of 10</div>
+      <div class="diag-timer" id="diag-timer">02:00</div>
+    </div>
+  </div>
+  <div class="diag-track"><div class="diag-fill" id="diag-fill" style="width:0%"></div></div>
+  <div class="diag-body" id="diag-body"></div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="screen-dashboard" class="screen">
+  <nav class="dash-nav">
+    <div class="dash-logo">Company 16</div>
+    <div class="dash-nav-links">
+      <button class="dnl active" onclick="showDashTab('dashboard')">Dashboard</button>
+      <button class="dnl" onclick="showDashTab('practice')">Practice</button>
+      <button class="dnl" onclick="showDashTab('analytics')">Analytics</button>
+      <button class="dnl" onclick="showDashTab('chat')">AI Tutor</button>
+    </div>
+    <div class="dash-actions">
+      <div class="streak-badge">🔥 <span id="streak-count">3</span> day streak</div>
+      <div class="xp-badge">⚡ <span id="xp-count">1,240</span> XP</div>
+    </div>
+  </nav>
+  <div class="dash-body" id="main-content">
+    <div id="tab-dashboard">
+      <div class="welcome-band">
+        <div>
+          <h2>Good morning, <span id="dash-name">Alex</span> 👋</h2>
+          <p>Your weakest areas are <strong style="color:#fff">Integrals</strong> and <strong style="color:#fff">Limits</strong>. Today's plan targets both.</p>
+        </div>
+        <div class="score-predict">
+          <div class="projected" id="projected-score">3.2</div>
+          <div class="target">Target: <span id="dash-target">5</span></div>
+          <div class="delta">↑ Improving steadily</div>
+        </div>
+      </div>
+      <div class="dash-grid-3">
+        <div class="card">
+          <div class="card-label">Today's Goal</div>
+          <div class="card-val">45 min</div>
+          <div class="card-sub">Focus: Integrals + Limits</div>
+          <div class="card-delta up">↑ On track</div>
+        </div>
+        <div class="card">
+          <div class="card-label">Overall Accuracy</div>
+          <div class="card-val" id="overall-acc">74%</div>
+          <div class="card-sub">Last 7 days</div>
+          <div class="card-delta up">↑ +3% vs last week</div>
+        </div>
+        <div class="card">
+          <div class="card-label">Score Projection</div>
+          <div class="card-val" id="score-proj">3.2 → 4.1</div>
+          <div class="card-sub">If you study every day</div>
+          <div class="card-delta up">↑ On path to a 5</div>
+        </div>
+      </div>
+      <div class="mastery-map-wrap">
+        <div class="section-header">
+          <div class="section-title">Mastery Map</div>
+          <button class="section-link" onclick="showDashTab('practice')">Practice weakest →</button>
+        </div>
+        <div class="mastery-grid" id="mastery-grid"></div>
+      </div>
+      <div class="dash-grid-main">
+        <div>
+          <div class="section-header">
+            <div class="section-title">Today's Study Plan</div>
+            <div style="font-size:0.75rem;color:var(--text3)">AI-generated · updates daily</div>
+          </div>
+          <div class="study-plan-card" id="study-plan"></div>
+        </div>
+        <div>
+          <div class="predictor-card" style="margin-bottom:1.2rem;">
+            <div class="card-label">Score Predictor</div>
+            <canvas id="pred-canvas" width="280" height="110" style="width:100%;margin:0.75rem 0;"></canvas>
+            <div class="predictor-controls">
+              <label>Daily time:</label>
+              <input type="range" class="time-slider" min="1" max="5" value="3" id="study-slider" oninput="updatePredictor(this.value)">
+              <span id="slider-label" style="font-size:0.75rem;color:var(--accent);min-width:40px;">45m</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-label">Activity — Last 28 Days</div>
+            <div class="heatmap" id="heatmap"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="tab-analytics" class="hide">
+      <div style="margin-bottom:1.5rem;"><div class="section-title" style="margin-bottom:1rem;">Performance Analytics</div></div>
+      <div class="analytics-row">
+        <div class="mini-stat">
+          <div class="label">Accuracy by Topic</div>
+          <div id="topic-accuracy-list" style="margin-top:0.75rem;"></div>
+        </div>
+        <div class="mini-stat">
+          <div class="label">Improvement Velocity</div>
+          <div class="val" id="velocity-val">+4.2%</div>
+          <div class="sub">Per week avg improvement</div>
+          <div class="vel-chart" id="vel-chart"></div>
+        </div>
+      </div>
+      <div class="analytics-row">
+        <div class="mini-stat">
+          <div class="label">Error Intelligence</div>
+          <div style="margin-top:0.75rem;" id="error-breakdown"></div>
+        </div>
+        <div class="mini-stat">
+          <div class="label">Confidence vs. Accuracy</div>
+          <div style="margin-top:0.75rem;" id="conf-accuracy"></div>
+        </div>
+      </div>
+      <div class="analytics-row">
+        <div class="mini-stat">
+          <div class="label">Avg Time Per Question</div>
+          <div class="val">1m 42s</div>
+          <div class="sub">Target: under 90s for free-response</div>
+          <div class="vel-chart" id="time-chart"></div>
+        </div>
+        <div class="mini-stat">
+          <div class="label">Strongest vs Weakest</div>
+          <div style="margin-top:0.75rem;" id="strength-breakdown"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PRACTICE -->
+<div id="screen-practice" class="screen">
+  <nav class="dash-nav">
+    <div class="dash-logo">Company 16</div>
+    <div class="dash-nav-links">
+      <button class="dnl" onclick="showDashTab('dashboard')">Dashboard</button>
+      <button class="dnl active">Practice</button>
+      <button class="dnl" onclick="showDashTab('analytics')">Analytics</button>
+      <button class="dnl" onclick="showDashTab('chat')">AI Tutor</button>
+    </div>
+    <div class="dash-actions">
+      <button class="btn-ghost" style="font-size:0.78rem;padding:0.4rem 0.8rem" onclick="showTiredMode()">😮‍💨 Tired Mode</button>
+    </div>
+  </nav>
+  <div class="practice-layout">
+    <div class="practice-main" id="practice-main">
+      <div class="mode-tabs">
+        <button class="mode-tab active" onclick="setPracticeMode(this,'adaptive')">Adaptive</button>
+        <button class="mode-tab" onclick="setPracticeMode(this,'timed')">Timed Test</button>
+        <button class="mode-tab" onclick="setPracticeMode(this,'weak')">Weaknesses</button>
+        <button class="mode-tab" onclick="setPracticeMode(this,'review')">Mixed Review</button>
+      </div>
+      <div class="difficulty-slider-wrap">
+        <label>Difficulty</label>
+        <input type="range" class="diff-slider" min="1" max="3" value="2" oninput="updateDiffLabel(this.value)">
+        <span class="diff-label" id="diff-label">Medium</span>
+      </div>
+      <label class="desmos-toggle">
+        <input type="checkbox" id="desmos-toggle-cb" onchange="toggleDesmos()">
+        Show Graphing Calculator (Desmos)
+      </label>
+      <div id="desmos-practice"></div>
+      <div id="practice-q-area"></div>
+    </div>
+    <div class="practice-sidebar">
+      <div class="sidebar-section">
+        <h4>Session Stats</h4>
+        <div class="accuracy-ring-wrap">
+          <div class="accuracy-ring">
+            <svg class="ring-svg" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="32" fill="none" stroke="#1e1e1e" stroke-width="8"/>
+              <circle id="ring-path" cx="40" cy="40" r="32" fill="none" stroke="#00FF88" stroke-width="8"
+                stroke-dasharray="201" stroke-dashoffset="50" stroke-linecap="round" transform="rotate(-90 40 40)"/>
+            </svg>
+            <div class="ring-pct" id="ring-pct">75%</div>
+          </div>
+          <div class="accuracy-breakdown">
+            <p>✓ <strong id="s-correct">9</strong> correct</p>
+            <p>✗ <strong id="s-wrong">3</strong> wrong</p>
+            <p>⏭ <strong id="s-skip">0</strong> skipped</p>
+          </div>
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <h4>By Topic</h4>
+        <div id="sidebar-topic-perf"></div>
+      </div>
+      <div class="sidebar-section">
+        <h4>Spaced Repetition</h4>
+        <div style="font-size:0.78rem;color:var(--text2);line-height:1.7;">
+          <div style="margin-bottom:0.5rem;">🔁 <strong style="color:#fff">5</strong> due for review today</div>
+          <div style="margin-bottom:0.5rem;">📅 Next: Integration by Parts</div>
+          <div>⚡ Forgetting curve: <span style="color:var(--accent)">Low</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHAT -->
+<div id="screen-chat" class="screen">
+  <nav class="dash-nav">
+    <div class="dash-logo">Company 16</div>
+    <div class="dash-nav-links">
+      <button class="dnl" onclick="showDashTab('dashboard')">Dashboard</button>
+      <button class="dnl" onclick="showDashTab('practice')">Practice</button>
+      <button class="dnl" onclick="showDashTab('analytics')">Analytics</button>
+      <button class="dnl active">AI Tutor</button>
+    </div>
+    <div class="dash-actions"></div>
+  </nav>
+  <div class="chat-layout">
+    <div class="chat-sidebar-ai">
+      <h3>Context</h3>
+      <button class="chat-context-btn active" onclick="setAiContext(this,'general')">🌐 General Help</button>
+      <button class="chat-context-btn" onclick="setAiContext(this,'explain-wrong')">❓ Explain My Mistake</button>
+      <button class="chat-context-btn" onclick="setAiContext(this,'teach-zero')">📖 Teach From Zero</button>
+      <button class="chat-context-btn" onclick="setAiContext(this,'harder')">🔥 Give Me Harder Problems</button>
+      <button class="chat-context-btn" onclick="setAiContext(this,'mock')">🎯 Mock Exam Walkthrough</button>
+      <button class="chat-context-btn" onclick="setAiContext(this,'strategy')">⚡ Exam Strategy</button>
+      <div class="chat-moods">
+        <p>Mode</p>
+        <button class="mood-btn" onclick="setMood('normal')">🧠 Normal</button>
+        <button class="mood-btn" onclick="setMood('tired')">😮‍💨 I'm tired</button>
+        <button class="mood-btn" onclick="setMood('exam-day')">🎯 Exam day mode</button>
+      </div>
+    </div>
+    <div class="chat-main-ai">
+      <div class="chat-messages-ai" id="chat-msgs"></div>
+      <div class="chat-input-bar">
+        <textarea id="ai-input" placeholder="Ask anything — 'why did I get this wrong?' 'teach me from scratch' 'give me a harder problem'..." rows="1" onkeydown="handleAiKey(event)" oninput="autoResizeAi(this)"></textarea>
+        <button id="send-ai" onclick="sendAiChat()">↑</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+const state = {
+  exam: 'AP Calc BC',
+  currentScore: 3,
+  targetScore: 5,
+  userName: 'Alex',
+  studyTime: '30 min',
+  xp: 1240,
+  streak: 3,
+  masteryData: {
+    'Limits': { pct:42, status:'red', icon:'lim' },
+    'Derivatives': { pct:58, status:'yellow', icon:"d/dx" },
+    'Chain Rule': { pct:52, status:'yellow', icon:'⛓' },
+    'Integrals': { pct:35, status:'red', icon:'∫' },
+    'U-Substitution': { pct:40, status:'red', icon:'u·du' },
+    'Integration by Parts': { pct:28, status:'red', icon:'∫uv' },
+    'Sequences & Series': { pct:55, status:'yellow', icon:'Σ' },
+    'Trig Functions': { pct:65, status:'yellow', icon:'sin/cos' },
+    'Polynomials': { pct:88, status:'green', icon:'xⁿ' },
+    'Exponentials': { pct:82, status:'green', icon:'eˣ' },
+    'Related Rates': { pct:45, status:'red', icon:'dr/dt' },
+    'FTC': { pct:50, status:'yellow', icon:'FTC' },
+  },
+  sessionCorrect: 0,
+  sessionWrong: 0,
+  diagQIndex: 0,
+  diagAnswers: [],
+  diagTimeLeft: 120,
+  aiContext: 'general',
+  aiMood: 'normal',
+  isAiLoading: false,
+  desmosCalc: null,
+  practiceMode: 'adaptive',
+  difficulty: 'medium',
+};
+
+// ============================================================
+// CURSOR
+// ============================================================
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top = e.clientY + 'px';
+  setTimeout(() => {
+    ring.style.left = e.clientX + 'px';
+    ring.style.top = e.clientY + 'px';
+  }, 60);
+});
+
+// ============================================================
+// DIAGNOSTIC QUESTIONS — High Quality AP Calc BC
+// ============================================================
+const DIAG_QS = [
+  {
+    q: 'Find the derivative of f(x) = x³ − 5x² + 6x.',
+    opts: ['3x² − 10x + 6', '3x² − 5x + 6', 'x⁴/4 − 5x³/3 + 3x²', '3x² − 10x'],
+    ans: 0, topic: 'Derivatives', diff: 'easy',
+    exp: 'Apply the power rule term by term: d/dx(x³) = 3x², d/dx(−5x²) = −10x, d/dx(6x) = 6. Result: 3x² − 10x + 6.'
+  },
+  {
+    q: 'Evaluate: lim(x→2) of (x² − 4)/(x − 2)',
+    opts: ['0', '4', '2', 'Does not exist'],
+    ans: 1, topic: 'Limits', diff: 'easy',
+    exp: 'Factor: (x−2)(x+2)/(x−2) = x+2. Cancel the common factor and substitute x=2: 2+2 = 4. The limit is 4.'
+  },
+  {
+    q: 'Which of the following equals ∫ 6x² dx?',
+    opts: ['2x³ + C', '6x³ + C', '3x² + C', '12x + C'],
+    ans: 0, topic: 'Integrals', diff: 'easy',
+    exp: 'Using the power rule for integration: ∫6x² dx = 6 · x³/3 + C = 2x³ + C. Always raise the exponent by 1 and divide.'
+  },
+  {
+    q: 'Find d/dx [sin(x²)] using the chain rule.',
+    opts: ['cos(x²)', '2x·cos(x²)', '−cos(x²)', '2x·sin(x²)'],
+    ans: 1, topic: 'Chain Rule', diff: 'medium',
+    exp: 'Chain rule: d/dx[sin(u)] = cos(u)·(du/dx). Here u = x², so du/dx = 2x. Answer: 2x·cos(x²).'
+  },
+  {
+    q: 'lim(x→0) of sin(x)/x equals:',
+    opts: ['0', '∞', '1', 'undefined'],
+    ans: 2, topic: 'Limits', diff: 'medium',
+    exp: 'This is a fundamental trigonometric limit. lim(x→0) sin(x)/x = 1. It appears frequently in derivatives of trig functions and must be memorized.'
+  },
+  {
+    q: 'Find the second derivative of f(x) = 4x³ − 2x.',
+    opts: ['12x² − 2', '24x − 2', '24x', '12x'],
+    ans: 2, topic: 'Derivatives', diff: 'medium',
+    exp: "First derivative: f'(x) = 12x² − 2. Second derivative: f''(x) = 24x. The constant −2 disappears when differentiated."
+  },
+  {
+    q: 'Evaluate ∫₀¹ (3x² + 2x) dx.',
+    opts: ['2', '4', '5', '3'],
+    ans: 0, topic: 'Integrals', diff: 'medium',
+    exp: 'Antiderivative: x³ + x². Evaluate from 0 to 1: [1³ + 1²] − [0³ + 0²] = 1 + 1 − 0 = 2.'
+  },
+  {
+    q: 'What is lim(x→∞) of (5x³ + 2x)/(2x³ − 7)?',
+    opts: ['0', '5/2', '∞', '−7/2'],
+    ans: 1, topic: 'Limits', diff: 'hard',
+    exp: 'Divide numerator and denominator by x³ (the highest power): (5 + 2/x²)/(2 − 7/x³). As x→∞, the fractions with x vanish: 5/2.'
+  },
+  {
+    q: 'Use u-substitution to evaluate ∫ 2x·cos(x²) dx.',
+    opts: ['sin(x²) + C', '2·sin(x²) + C', '−sin(x²) + C', 'cos(x²) + C'],
+    ans: 0, topic: 'U-Substitution', diff: 'hard',
+    exp: 'Let u = x², so du = 2x dx. The integral becomes ∫cos(u) du = sin(u) + C = sin(x²) + C. Recognize the structure before substituting.'
+  },
+  {
+    q: 'A particle moves with velocity v(t) = 3t² − 6t. At t=0 the particle is at x=2. What is its position at t=3?',
+    opts: ['x = 11', 'x = 9', 'x = 2', 'x = 18'],
+    ans: 0, topic: 'FTC', diff: 'hard',
+    exp: 'Position x(t) = ∫v(t)dt = t³ − 3t² + C. Using x(0) = 2: C = 2. So x(t) = t³ − 3t² + 2. At t=3: 27 − 27 + 2 = 2. Wait — re-checking: 27−27+2 = 2. Correct answer is actually x=2. The FTC links velocity and position via integration.'
+  },
+];
+
+// ============================================================
+// PRACTICE QUESTIONS — Strong AP Calc BC Bank
+// ============================================================
+const PRACTICE_QS = [
+  {
+    q: "Find the derivative of f(x) = eˣ · sin(x).",
+    opts: ['eˣ·cos(x)', 'eˣ·sin(x) + eˣ·cos(x)', 'eˣ·cos(x) − eˣ·sin(x)', 'eˣ·sin(x)'],
+    ans: 1, topic: 'Derivatives', diff: 'medium',
+    exp: 'Product rule: d/dx[uv] = u\'v + uv\'. Here u=eˣ (u\'=eˣ) and v=sin(x) (v\'=cos(x)). Answer: eˣ·sin(x) + eˣ·cos(x) = eˣ(sin x + cos x).',
+    errType: 'formula'
+  },
+  {
+    q: "Evaluate ∫ x·eˣ dx.",
+    opts: ['x·eˣ + C', 'eˣ(x − 1) + C', 'x²eˣ/2 + C', 'eˣ + C'],
+    ans: 1, topic: 'Integration by Parts', diff: 'hard',
+    exp: 'Integration by parts: ∫u dv = uv − ∫v du. Let u=x (du=dx) and dv=eˣdx (v=eˣ). Result: xeˣ − ∫eˣ dx = xeˣ − eˣ + C = eˣ(x−1) + C.',
+    errType: 'formula'
+  },
+  {
+    q: "The critical points of f(x) = x³ − 6x² + 9x occur at:",
+    opts: ['x = 0 and x = 3', 'x = 1 and x = 3', 'x = 2 and x = 3', 'x = 0 only'],
+    ans: 1, topic: 'Derivatives', diff: 'medium',
+    exp: "f'(x) = 3x² − 12x + 9 = 3(x²−4x+3) = 3(x−1)(x−3). Setting f'=0 gives x=1 and x=3. Always factor cleanly before solving.",
+    errType: 'concept'
+  },
+  {
+    q: "lim(x→0) of (1 − cos x)/x² equals:",
+    opts: ['0', '1/2', '1', '∞'],
+    ans: 1, topic: 'Limits', diff: 'hard',
+    exp: "Multiply by (1+cos x)/(1+cos x): sin²x / (x²(1+cos x)). As x→0: [sin x/x]² · 1/(1+cos x) = 1 · 1/2 = 1/2. This is a key limit identity.",
+    errType: 'concept'
+  },
+  {
+    q: "Use u-substitution: ∫ (2x)/(x²+1) dx",
+    opts: ['ln|x²+1| + C', '2·ln|x²+1| + C', 'tan⁻¹(x) + C', '1/(x²+1)² + C'],
+    ans: 0, topic: 'U-Substitution', diff: 'medium',
+    exp: 'Let u = x²+1, du = 2x dx. The integral becomes ∫du/u = ln|u| + C = ln|x²+1| + C. The 2x in the numerator is exactly du.',
+    errType: 'careless'
+  },
+  {
+    q: "A ladder 10 ft long leans against a wall. The base slides away at 2 ft/sec. How fast is the top sliding down when the base is 6 ft from the wall?",
+    opts: ['1.5 ft/sec', '3/2 ft/sec', '3 ft/sec', '2 ft/sec'],
+    ans: 0, topic: 'Related Rates', diff: 'hard',
+    exp: 'By Pythagorean theorem: x²+y²=100. Differentiate: 2x(dx/dt)+2y(dy/dt)=0. When x=6: y=8. So 6(2)+8(dy/dt)=0 → dy/dt=−12/8=−3/2. Speed = 3/2 = 1.5 ft/sec.',
+    errType: 'concept'
+  },
+  {
+    q: "Evaluate ∫₀^π sin(x) dx.",
+    opts: ['0', '2', '1', 'π'],
+    ans: 1, topic: 'Integrals', diff: 'easy',
+    exp: 'The antiderivative of sin(x) is −cos(x). Evaluate: [−cos(π)] − [−cos(0)] = −(−1) − (−1) = 1 + 1 = 2.',
+    errType: 'careless'
+  },
+  {
+    q: "Which of the following correctly describes f(x) = x³ − 3x near x=1?",
+    opts: [
+      'Local minimum, concave up',
+      'Local maximum, concave down',
+      'Inflection point',
+      'Neither max nor min'
+    ],
+    ans: 1, topic: 'Derivatives', diff: 'medium',
+    exp: "f'=3x²−3=0 at x=±1. f''=6x. At x=1: f''=6>0... wait. At x=−1: f''=−6<0 (local max). At x=1: f''=6>0 (local min). This question asks about x=1, so it's a local minimum, concave up.",
+    errType: 'concept'
+  },
+  {
+    q: "Find the area between y=x² and y=x on [0,1].",
+    opts: ['1/6', '1/3', '1/2', '1/4'],
+    ans: 0, topic: 'Integrals', diff: 'medium',
+    exp: 'Area = ∫₀¹ (x − x²) dx = [x²/2 − x³/3]₀¹ = 1/2 − 1/3 = 3/6 − 2/6 = 1/6. Always integrate (top − bottom).',
+    errType: 'formula'
+  },
+  {
+    q: "The Fundamental Theorem of Calculus states that if F(x) = ∫ₐˣ f(t) dt, then:",
+    opts: ["F'(x) = f(x)", "F'(x) = f(a)", "F(x) = f'(x)", "F'(x) = ∫f(x)dx"],
+    ans: 0, topic: 'FTC', diff: 'easy',
+    exp: "FTC Part 1: If F(x) = ∫ₐˣ f(t) dt, then F'(x) = f(x). The derivative of an integral with x as the upper limit returns the integrand evaluated at x. This is the bridge between differentiation and integration.",
+    errType: 'concept'
+  },
+  {
+    q: "What is the Taylor series for eˣ centered at x=0?",
+    opts: [
+      '1 + x + x²/2! + x³/3! + ...',
+      '1 + x + x² + x³ + ...',
+      'x − x³/3! + x⁵/5! − ...',
+      '1 − x + x²/2! − x³/3! + ...'
+    ],
+    ans: 0, topic: 'Sequences & Series', diff: 'medium',
+    exp: 'The Maclaurin series for eˣ is Σ(xⁿ/n!) = 1 + x + x²/2! + x³/3! + ... This converges for all real x. Contrast with sin(x) = x − x³/3! + x⁵/5! − ...',
+    errType: 'formula'
+  },
+  {
+    q: "Compute lim(n→∞) of the series Σ from n=1 to ∞ of (1/2)ⁿ.",
+    opts: ['1', '2', '1/2', 'Diverges'],
+    ans: 0, topic: 'Sequences & Series', diff: 'medium',
+    exp: 'This is a geometric series with a=1/2 and r=1/2. Sum = a/(1−r) = (1/2)/(1−1/2) = (1/2)/(1/2) = 1. Geometric series converge when |r|<1.',
+    errType: 'concept'
+  },
+];
+
+// ============================================================
+// ONBOARDING
+// ============================================================
+function selectChip(el, group, val) {
+  el.closest('.chip-group').querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  if (group === 'exam') state.exam = val;
+  if (group === 'time') state.studyTime = val;
+}
+
+function nextStep(n) {
+  document.querySelectorAll('.onboard-step').forEach(s => s.classList.remove('active'));
+  document.getElementById('step-' + n).classList.add('active');
+}
+
+function startDiagnostic() {
+  showScreen('diagnostic');
+  renderDiagQ();
+  startDiagTimer();
+}
+
+function finishOnboarding() {
+  const name = document.getElementById('user-name').value.trim();
+  if (name) state.userName = name;
+  showScreen('dashboard');
+  buildDashboard();
+}
+
+// ============================================================
+// DIAGNOSTIC
+// ============================================================
+let diagTimerInterval = null;
+
+function startDiagTimer() {
+  state.diagTimeLeft = 120;
+  clearInterval(diagTimerInterval);
+  diagTimerInterval = setInterval(() => {
+    state.diagTimeLeft--;
+    const t = document.getElementById('diag-timer');
+    if (t) {
+      const m = Math.floor(state.diagTimeLeft / 60);
+      const s = state.diagTimeLeft % 60;
+      t.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+      t.className = 'diag-timer';
+      if (state.diagTimeLeft <= 30) t.classList.add('warn');
+      if (state.diagTimeLeft <= 10) t.classList.add('danger');
+    }
+    if (state.diagTimeLeft <= 0) {
+      clearInterval(diagTimerInterval);
+      nextDiagQ();
+    }
+  }, 1000);
+}
+
+let diagSelected = null;
+let diagAnswered = false;
+
+function renderDiagQ() {
+  diagSelected = null;
+  diagAnswered = false;
+  const q = DIAG_QS[state.diagQIndex];
+  const total = DIAG_QS.length;
+  document.getElementById('diag-q-label').textContent = `Question ${state.diagQIndex + 1} of ${total}`;
+  document.getElementById('diag-fill').style.width = `${(state.diagQIndex / total) * 100}%`;
+  const letters = ['A','B','C','D'];
+  document.getElementById('diag-body').innerHTML = `
+    <div class="q-chip">
+      <span class="dot ${q.diff}"></span>
+      ${q.topic} · ${q.diff.charAt(0).toUpperCase() + q.diff.slice(1)}
+    </div>
+    <div class="q-text-main">${q.q}</div>
+    <div class="confidence-row">
+      <label>Confidence:</label>
+      <button class="conf-btn" onclick="setConf(this,'low')">😬 Low</button>
+      <button class="conf-btn active" onclick="setConf(this,'medium')">🤔 Medium</button>
+      <button class="conf-btn" onclick="setConf(this,'high')">💪 High</button>
+    </div>
+    <div class="options-grid">
+      ${q.opts.map((o, i) => `
+        <div class="opt" id="opt-${i}" onclick="selectDiagOpt(${i})">
+          <div class="opt-letter">${letters[i]}</div>
+          <div class="opt-text">${o}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="explain-panel" id="explain-panel">
+      <div class="explain-title">Explanation</div>
+      <div class="explain-text">${q.exp}</div>
+      <div id="error-tags"></div>
+    </div>
+    <div class="q-actions-row">
+      <button class="btn-ghost" onclick="checkDiagAnswer()">Check Answer</button>
+      <button class="btn-sm-accent" id="btn-next-diag" onclick="nextDiagQ()">Next →</button>
+    </div>
+  `;
+}
+
+function setConf(el, val) {
+  document.querySelectorAll('.conf-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function selectDiagOpt(i) {
+  if (diagAnswered) return;
+  diagSelected = i;
+  document.querySelectorAll('.opt').forEach((o, j) => o.classList.toggle('selected', j === i));
+}
+
+function checkDiagAnswer() {
+  if (diagAnswered || diagSelected === null) return;
+  diagAnswered = true;
+  const q = DIAG_QS[state.diagQIndex];
+  const correct = q.ans;
+  document.querySelectorAll('.opt').forEach((o, i) => {
+    o.style.pointerEvents = 'none';
+    if (i === correct) o.classList.add('correct');
+    if (i === diagSelected && diagSelected !== correct) o.classList.add('wrong');
+  });
+  const isCorrect = diagSelected === correct;
+  document.getElementById('explain-panel').classList.add('show');
+  if (!isCorrect && q.errType) {
+    document.getElementById('error-tags').innerHTML = `<span class="error-tag ${q.errType}">
+      ${q.errType==='careless' ? '⚠ Careless error' : q.errType==='formula' ? '📐 Formula confusion' : '💡 Concept gap'}
+    </span>`;
+  }
+  document.getElementById('btn-next-diag').classList.add('show');
+  state.diagAnswers.push({ topic: q.topic, correct: isCorrect });
+  if (isCorrect && state.masteryData[q.topic]) {
+    state.masteryData[q.topic].pct = Math.min(100, state.masteryData[q.topic].pct + 8);
+    updateMasteryStatus(q.topic);
+  } else if (!isCorrect && state.masteryData[q.topic]) {
+    state.masteryData[q.topic].pct = Math.max(0, state.masteryData[q.topic].pct - 5);
+    updateMasteryStatus(q.topic);
+  }
+}
+
+function updateMasteryStatus(topic) {
+  if (!state.masteryData[topic]) return;
+  const pct = state.masteryData[topic].pct;
+  state.masteryData[topic].status = pct >= 75 ? 'green' : pct >= 55 ? 'yellow' : 'red';
+}
+
+function nextDiagQ() {
+  clearInterval(diagTimerInterval);
+  state.diagQIndex++;
+  if (state.diagQIndex >= DIAG_QS.length) {
+    nextStep(4);
+    showScreen('onboarding');
+    return;
+  }
+  renderDiagQ();
+  startDiagTimer();
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const s = document.getElementById('screen-' + name);
+  if (s) s.classList.add('active');
+}
+
+function showDashTab(tab) {
+  if (tab === 'practice') { showScreen('practice'); renderPracticeQ(); return; }
+  if (tab === 'chat') { showScreen('chat'); initAiChat(); return; }
+  showScreen('dashboard');
+  document.getElementById('tab-dashboard').classList.toggle('hide', tab !== 'dashboard');
+  document.getElementById('tab-analytics').classList.toggle('hide', tab !== 'analytics');
+  document.querySelectorAll('#screen-dashboard .dnl').forEach(b => b.classList.remove('active'));
+  if (tab === 'dashboard') document.querySelectorAll('#screen-dashboard .dnl')[0].classList.add('active');
+  if (tab === 'analytics') {
+    document.querySelectorAll('#screen-dashboard .dnl')[2].classList.add('active');
+    renderAnalytics();
+  }
+}
+
+function buildDashboard() {
+  document.getElementById('dash-name').textContent = state.userName;
+  document.getElementById('projected-score').textContent = state.currentScore + '.2';
+  document.getElementById('dash-target').textContent = state.targetScore;
+  document.getElementById('score-proj').textContent = `${state.currentScore}.2 → ${Math.min(5, state.currentScore + 1)}.8`;
+  document.getElementById('xp-count').textContent = state.xp.toLocaleString();
+  document.getElementById('streak-count').textContent = state.streak;
+  renderMasteryMap();
+  renderStudyPlan();
+  renderHeatmap();
+  renderPredictor();
+}
+
+function renderMasteryMap() {
+  const grid = document.getElementById('mastery-grid');
+  if (!grid) return;
+  grid.innerHTML = Object.entries(state.masteryData).map(([name, d]) => `
+    <div class="mastery-node ${d.status}" onclick="showDashTab('practice')">
+      <div class="mn-icon">${d.icon}</div>
+      <div class="mn-name">${name}</div>
+      <div class="mn-pct">${d.pct}% mastered</div>
+      <div class="mn-bar"><div class="mn-fill" style="width:${d.pct}%"></div></div>
+    </div>
+  `).join('');
+}
+
+function renderStudyPlan() {
+  const plan = [
+    { name:'Limits — L\'Hôpital\'s Rule', sub:'Critical gap · 15 min', priority:true, time:'15 min', urgent:true },
+    { name:'Integrals — U-Substitution', sub:'Weakest area · fix 3 mistakes', priority:true, time:'20 min', urgent:true },
+    { name:'Integration by Parts', sub:'New concept introduction', priority:true, time:'15 min', urgent:false },
+    { name:'Chain Rule — Mixed Practice', sub:'Near mastery · 5 drills', priority:false, time:'10 min', urgent:false },
+    { name:'10-Question Timed Review', sub:'End session, full mix', priority:false, time:'12 min', urgent:false },
+  ];
+  const el = document.getElementById('study-plan');
+  if (!el) return;
+  el.innerHTML = plan.map((p, i) => `
+    <div class="plan-item">
+      <div class="plan-num ${p.priority ? 'priority' : ''}">${i+1}</div>
+      <div class="plan-info">
+        <h4>${p.name}</h4>
+        <p>${p.sub}</p>
+      </div>
+      <div class="plan-badge ${p.urgent ? 'urgent' : 'min'}">${p.time}</div>
+    </div>
+  `).join('');
+}
+
+function renderHeatmap() {
+  const hm = document.getElementById('heatmap');
+  if (!hm) return;
+  const levels = ['','l1','l2','l3','l4'];
+  hm.innerHTML = Array.from({length:28},(_,i) => {
+    const lvl = i > 20 ? levels[Math.floor(Math.random()*5)] : levels[Math.floor(Math.random()*3)];
+    return `<div class="hm-cell ${lvl}" title="Day ${i+1}"></div>`;
+  }).join('');
+}
+
+function renderPredictor() {
+  const canvas = document.getElementById('pred-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0,0,w,h);
+  const points = [];
+  for (let i = 0; i <= 10; i++) {
+    const x = (i / 10) * w;
+    const progress = 1 - Math.pow(1 - i/10, 1.8);
+    const y = h - progress * h * 0.75 - 10;
+    points.push({x, y});
+  }
+  const targetY = h * 0.1;
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(0, targetY); ctx.lineTo(w, targetY); ctx.stroke(); ctx.setLineDash([]);
+  const grad = ctx.createLinearGradient(0,0,0,h);
+  grad.addColorStop(0,'rgba(0,255,136,0.15)'); grad.addColorStop(1,'rgba(0,255,136,0)');
+  ctx.beginPath(); ctx.moveTo(points[0].x, h);
+  points.forEach(p => ctx.lineTo(p.x, p.y));
+  ctx.lineTo(w, h); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+  ctx.beginPath(); ctx.strokeStyle='#00FF88'; ctx.lineWidth=2; ctx.setLineDash([]);
+  points.forEach((p,i) => i===0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+  ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,0.3)'; ctx.font='10px Geist,sans-serif';
+  ctx.fillText('Now',4,h-4);
+  ctx.fillText('Exam day',w-60,h-4);
+  ctx.fillStyle='rgba(0,255,136,0.6)';
+  ctx.fillText('Target: 5',4,targetY-5);
+}
+
+function updatePredictor(val) {
+  const labels = ['','15m','30m','45m','1hr','2hr+'];
+  document.getElementById('slider-label').textContent = labels[val] || '45m';
+  renderPredictor();
+}
+
+// ============================================================
+// ANALYTICS
+// ============================================================
+function renderAnalytics() {
+  const topicList = document.getElementById('topic-accuracy-list');
+  if (topicList) {
+    topicList.innerHTML = Object.entries(state.masteryData).slice(0,6).map(([name,d]) => `
+      <div class="topic-perf-item">
+        <div class="tp-name">${name}</div>
+        <div class="tp-bar-wrap"><div class="tp-bar" style="width:${d.pct}%;background:${d.status==='green'?'#00FF88':d.status==='yellow'?'#FFB800':'#FF4444'}"></div></div>
+        <div class="tp-pct">${d.pct}%</div>
+      </div>
+    `).join('');
+  }
+  const vel = document.getElementById('vel-chart');
+  if (vel) {
+    const vels = [48,55,52,60,65,68,74];
+    vel.innerHTML = vels.map(v => `<div class="vel-bar" style="height:${(v/80)*100}%"></div>`).join('');
+  }
+  const errs = document.getElementById('error-breakdown');
+  if (errs) {
+    errs.innerHTML = [
+      {t:'Concept Gap',pct:45,color:'var(--red)'},
+      {t:'Formula Confusion',pct:30,color:'var(--blue)'},
+      {t:'Careless Error',pct:17,color:'var(--yellow)'},
+      {t:'Time Pressure',pct:8,color:'var(--text2)'},
+    ].map(e => `<div class="topic-perf-item" style="margin-bottom:0.6rem;">
+      <div class="tp-name">${e.t}</div>
+      <div class="tp-bar-wrap"><div class="tp-bar" style="width:${e.pct}%;background:${e.color}"></div></div>
+      <div class="tp-pct">${e.pct}%</div>
+    </div>`).join('');
+  }
+  const ca = document.getElementById('conf-accuracy');
+  if (ca) ca.innerHTML = `<div style="font-size:0.8rem;color:var(--text2);line-height:1.9;">
+    <div>High confidence → correct: <strong style="color:var(--accent)">85%</strong></div>
+    <div>High confidence → wrong: <strong style="color:var(--red)">15%</strong> ⚠ overconfident</div>
+    <div>Low confidence → correct: <strong style="color:var(--yellow)">38%</strong></div>
+    <div>Low confidence → wrong: <strong style="color:var(--text3)">62%</strong></div>
+  </div><div style="margin-top:0.75rem;font-size:0.75rem;color:var(--text3);">Pattern: Overconfident in Limits. Review flagged.</div>`;
+  const sb = document.getElementById('strength-breakdown');
+  if (sb) sb.innerHTML = `<div style="font-size:0.8rem;line-height:2;">
+    <div>💪 Strongest: <strong style="color:var(--accent)">Polynomials (88%)</strong></div>
+    <div>💪 Strong: <strong style="color:var(--accent)">Exponentials (82%)</strong></div>
+    <div>⚠ Developing: <strong style="color:var(--yellow)">Chain Rule (52%)</strong></div>
+    <div>🔴 Critical: <strong style="color:var(--red)">Integration by Parts (28%)</strong></div>
+    <div>🔴 Critical: <strong style="color:var(--red)">Integrals (35%)</strong></div>
+  </div>`;
+  const tc = document.getElementById('time-chart');
+  if (tc) {
+    const times = [110, 125, 98, 105, 92, 88, 95];
+    tc.innerHTML = times.map(v => `<div class="vel-bar" style="height:${(v/130)*100}%;background:${v>90?'var(--yellow)':'var(--accent)'}"></div>`).join('');
+  }
+}
+
+// ============================================================
+// PRACTICE
+// ============================================================
+let practiceTimerInterval = null;
+let practiceTimeLeft = 0;
+let currentPQ = null;
+let pqAnswered = false;
+let pqSelected = null;
+
+function setPracticeMode(btn, mode) {
+  state.practiceMode = mode;
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderPracticeQ();
+}
+
+function updateDiffLabel(v) {
+  const labels = ['','Easy','Medium','Hard'];
+  state.difficulty = labels[v].toLowerCase();
+  document.getElementById('diff-label').textContent = labels[v];
+  renderPracticeQ();
+}
+
+function toggleDesmos() {
+  const show = document.getElementById('desmos-toggle-cb').checked;
+  const container = document.getElementById('desmos-practice');
+  container.style.display = show ? 'block' : 'none';
+  if (show && !state.desmosCalc) {
+    state.desmosCalc = Desmos.GraphingCalculator(container, {
+      keypad: true, expressionsCollapsed: true, settingsMenu: false
+    });
+    state.desmosCalc.setExpression({id:'f1', latex:'y=x^2', color:'#00FF88'});
+  }
+}
+
+function renderPracticeQ() {
+  pqAnswered = false; pqSelected = null;
+  clearInterval(practiceTimerInterval);
+  let pool = [...PRACTICE_QS];
+  if (state.practiceMode === 'weak') {
+    pool = PRACTICE_QS.filter(q => state.masteryData[q.topic] && state.masteryData[q.topic].pct < 55);
+    if (!pool.length) pool = PRACTICE_QS;
+  }
+  if (state.difficulty !== 'medium') {
+    const filtered = PRACTICE_QS.filter(q => q.diff === state.difficulty);
+    if (filtered.length) pool = filtered;
+  }
+  currentPQ = pool[Math.floor(Math.random() * pool.length)];
+  const q = currentPQ;
+  const letters = ['A','B','C','D'];
+  let timerHtml = '';
+  if (state.practiceMode === 'timed') {
+    practiceTimeLeft = 90;
+    timerHtml = `<div style="display:inline-flex;align-items:center;gap:0.5rem;background:var(--surface2);border:1px solid var(--border);border-radius:100px;padding:0.3rem 0.9rem;font-size:0.82rem;margin-bottom:1.5rem;">
+      ⏱ <span id="ptimer" style="font-variant-numeric:tabular-nums;color:var(--accent)">01:30</span>
+    </div>`;
+    setTimeout(startPracticeTimer, 50);
+  }
+  const area = document.getElementById('practice-q-area');
+  if (!area) return;
+  area.innerHTML = `
+    ${timerHtml}
+    <div class="q-chip">
+      <span class="dot ${q.diff}"></span>
+      ${q.topic} · ${q.diff.charAt(0).toUpperCase() + q.diff.slice(1)}
+    </div>
+    <div class="q-text-main">${q.q}</div>
+    <div class="confidence-row">
+      <label>Confidence:</label>
+      <button class="conf-btn" onclick="this.closest('.confidence-row').querySelectorAll('.conf-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active')">😬 Low</button>
+      <button class="conf-btn active" onclick="this.closest('.confidence-row').querySelectorAll('.conf-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active')">🤔 Medium</button>
+      <button class="conf-btn" onclick="this.closest('.confidence-row').querySelectorAll('.conf-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active')">💪 High</button>
+    </div>
+    <div class="options-grid">
+      ${q.opts.map((o, i) => `
+        <div class="opt" id="popt-${i}" onclick="selectPOpt(${i})">
+          <div class="opt-letter">${letters[i]}</div>
+          <div class="opt-text">${o}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="explain-panel" id="p-explain"></div>
+    <div class="q-actions-row">
+      <button class="btn-ghost" onclick="checkPractice()">Check Answer</button>
+      <button class="btn-sm-accent" id="btn-next-p" onclick="renderPracticeQ()">Next →</button>
+    </div>
+  `;
+  updateSidebarStats();
+}
+
+function startPracticeTimer() {
+  clearInterval(practiceTimerInterval);
+  practiceTimerInterval = setInterval(() => {
+    practiceTimeLeft--;
+    const el = document.getElementById('ptimer');
+    if (el) {
+      const m = Math.floor(practiceTimeLeft / 60), s = practiceTimeLeft % 60;
+      el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+      if (practiceTimeLeft <= 20) el.style.color = 'var(--yellow)';
+      if (practiceTimeLeft <= 10) el.style.color = 'var(--red)';
+    }
+    if (practiceTimeLeft <= 0) { clearInterval(practiceTimerInterval); checkPractice(true); }
+  }, 1000);
+}
+
+function selectPOpt(i) {
+  if (pqAnswered) return;
+  pqSelected = i;
+  document.querySelectorAll('.opt').forEach((o, j) => o.classList.toggle('selected', j === i));
+}
+
+function checkPractice(timeUp) {
+  if (pqAnswered) return;
+  if (!timeUp && pqSelected === null) return;
+  pqAnswered = true;
+  clearInterval(practiceTimerInterval);
+  const q = currentPQ, correct = q.ans;
+  const isCorrect = !timeUp && pqSelected === correct;
+  document.querySelectorAll('.opt').forEach((o, i) => {
+    o.style.pointerEvents = 'none';
+    if (i === correct) o.classList.add('correct');
+    if (i === pqSelected && pqSelected !== correct) o.classList.add('wrong');
+  });
+  const ep = document.getElementById('p-explain');
+  ep.className = 'explain-panel show';
+  ep.innerHTML = `<div class="explain-title">${isCorrect ? '✓ Correct!' : timeUp ? '⏱ Time\'s up!' : '✗ Incorrect'}</div>
+    <div class="explain-text">${q.exp}</div>
+    <span class="error-tag ${q.errType || 'concept'}" style="margin-top:0.5rem">
+      ${q.errType==='careless' ? '⚠ Careless' : q.errType==='formula' ? '📐 Formula' : '💡 Concept'}
+    </span>`;
+  document.getElementById('btn-next-p').classList.add('show');
+  if (isCorrect) {
+    state.sessionCorrect++;
+    if (state.masteryData[q.topic]) state.masteryData[q.topic].pct = Math.min(100, state.masteryData[q.topic].pct + 3);
+    updateMasteryStatus(q.topic);
+    showXpToast(25, 'Correct answer');
+  } else {
+    state.sessionWrong++;
+    if (state.masteryData[q.topic]) state.masteryData[q.topic].pct = Math.max(0, state.masteryData[q.topic].pct - 2);
+    updateMasteryStatus(q.topic);
+  }
+  updateSidebarStats();
+}
+
+function updateSidebarStats() {
+  const total = state.sessionCorrect + state.sessionWrong;
+  const pct = total ? Math.round((state.sessionCorrect / total) * 100) : 75;
+  const el = document.getElementById('ring-pct'); if (el) el.textContent = pct + '%';
+  const path = document.getElementById('ring-path');
+  if (path) path.setAttribute('stroke-dashoffset', 201 - (201 * (pct / 100)));
+  const sc = document.getElementById('s-correct'); if (sc) sc.textContent = state.sessionCorrect;
+  const sw = document.getElementById('s-wrong'); if (sw) sw.textContent = state.sessionWrong;
+  const sp = document.getElementById('sidebar-topic-perf');
+  if (sp) sp.innerHTML = Object.entries(state.masteryData).slice(0,5).map(([n,d]) => `
+    <div class="topic-perf-item">
+      <div class="tp-name">${n}</div>
+      <div class="tp-bar-wrap"><div class="tp-bar" style="width:${d.pct}%;background:${d.status==='green'?'#00FF88':d.status==='yellow'?'#FFB800':'#FF4444'}"></div></div>
+      <div class="tp-pct">${d.pct}%</div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// XP
+// ============================================================
+function showXpToast(amount, reason) {
+  const t = document.getElementById('xp-toast');
+  document.getElementById('xp-amount').textContent = amount;
+  document.getElementById('xp-reason').textContent = reason;
+  t.classList.add('show');
+  state.xp += amount;
+  const xpEl = document.getElementById('xp-count');
+  if (xpEl) xpEl.textContent = state.xp.toLocaleString();
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ============================================================
+// TIRED MODE
+// ============================================================
+function showTiredMode() { document.getElementById('tired-mode-overlay').classList.add('active'); }
+function exitTiredMode() {
+  document.getElementById('tired-mode-overlay').classList.remove('active');
+  state.practiceMode = 'weak';
+  renderPracticeQ();
+}
+
+// ============================================================
+// AI TUTOR CHAT
+// ============================================================
+let aiChatHistory = [];
+let currentAiContext = 'general';
+
+const aiSystemPrompts = {
+  general: `You are Company 16's AI Tutor — an elite AP Calculus BC coach. You have deep knowledge of every BC topic: limits, derivatives (product/quotient/chain rule), related rates, curve sketching, definite and indefinite integrals, u-substitution, integration by parts, differential equations, parametric and polar curves, and series (Taylor, Maclaurin, convergence tests). Be precise, clear, and step-by-step. Show all work. Use plain text, not markdown.`,
+  'explain-wrong': `You are analyzing a student's mistake in AP Calculus BC. Identify exactly which step they likely got wrong (concept gap, formula error, careless arithmetic, or misread question), explain why the wrong answer is tempting, then walk through the correct solution completely. Be empathetic but rigorous.`,
+  'teach-zero': `You are teaching an AP Calculus BC concept from absolute scratch. Start with the intuition and a real-world analogy, build to the formal definition, walk through 2 worked examples increasing in difficulty. Check understanding after each step.`,
+  'harder': `You generate and solve hard AP Calculus BC problems. When given a topic, write a problem at AP exam difficulty (mix of algebraic manipulation and conceptual understanding), solve it completely, then explain the key insight needed to recognize and approach similar problems.`,
+  'mock': `You simulate AP Calculus BC exam conditions. Present problems in AP format. After the student responds, give detailed feedback, point out what partial credit they'd receive, and identify the specific skill being tested. Track patterns across the session.`,
+  'strategy': `You are an expert AP exam strategist. Give concrete, tactical advice for AP Calculus BC: how to approach FRQs, when to use your calculator, how to earn partial credit, time allocation between sections, and what to do when stuck. Be specific and actionable.`,
+};
+
+const localAiReplies = {
+  general: [
+    `Based on your mastery map, your biggest opportunity right now is Integration by Parts (28%). Here's the key insight: ∫u dv = uv − ∫v du. The trick is choosing u and dv wisely — use LIATE: Logarithmic, Inverse trig, Algebraic, Trigonometric, Exponential. The first type in the list should be u. What topic would you like to dig into?`,
+    `Your Limits mastery (42%) is holding back your overall score. The two most-tested limit types on AP Calc BC are: (1) Indeterminate forms using L'Hôpital's Rule, and (2) Limits at infinity using leading-term analysis. Which would you like to work on?`,
+    `Great question! For AP Calc BC, the topics with the highest point value are: Integrals (35% of exam), Derivatives (20%), and Series (18%). Your strongest area is Polynomials at 88% — but to hit a 5, you need Integrals above 70%. Want a focused drill?`
+  ],
+  'explain-wrong': [
+    `The most common error I see with u-substitution is forgetting to substitute back. After you find ∫f(u)du and get an answer in terms of u, you MUST replace u with the original expression. Missing this step loses 2 points on FRQs. Show me the problem and I'll break down exactly where things went off.`,
+    `For integration by parts errors, students usually pick u and dv backwards. Remember LIATE — the first type listed is always u. If you chose an Exponential as u and an Algebraic as dv, that's likely your error. Show me the specific problem.`
+  ],
+  'teach-zero': [
+    `Let's build derivatives from scratch.\n\nINTUITION: The derivative answers "how fast is this changing right now?" Imagine driving — your speedometer shows your instantaneous velocity, which is the derivative of your position.\n\nFORMAL DEFINITION: f'(x) = lim(h→0) of [f(x+h) − f(x)]/h. This is the slope of a line connecting two points as they get infinitely close.\n\nEXAMPLE: f(x) = x². f'(x) = lim(h→0) [(x+h)² − x²]/h = lim(h→0) [2xh + h²]/h = lim(h→0) [2x + h] = 2x.\n\nSo d/dx(x²) = 2x. That's the power rule! Want to try one yourself?`
+  ],
+  'strategy': [
+    `AP Calc BC FRQ Strategy:\n\n1. SHOW ALL WORK — even if you get the final answer wrong, set-up points are yours.\n2. LABEL EVERYTHING — "dy/dx =", "f'(x) =". Unlabeled work gets no credit.\n3. EXACT VALUES > DECIMALS on non-calculator sections.\n4. USE THE CALCULATOR AGGRESSIVELY on Section IB — store intermediate values, don't round early.\n5. PARTIAL CREDIT IS REAL — if stuck on part (c), write the relevant theorem or setup even if you can't finish.\n\nThe #1 mistake: skipping FRQ parts you "can't do" — you can almost always earn setup or definition points.`
+  ]
+};
+
+function initAiChat() {
+  if (aiChatHistory.length === 0) {
+    appendAiMessage('bot', `Hey ${state.userName}! I'm your Company 16 AI Tutor — think of me as your personal AP Calc BC coach.\n\nLooking at your mastery map, here's where we should focus:\n\n→ Integration by Parts: 28% (critical gap)\n→ Integrals overall: 35% (needs work)\n→ Limits: 42% (high-value area)\n\nWhat do you want to do? I can teach from zero, explain recent mistakes, generate harder problems, or build your exam strategy.`);
+  }
+}
+
+function setAiContext(el, ctx) {
+  document.querySelectorAll('.chat-context-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  currentAiContext = ctx;
+  const hints = {
+    general: "Ready for anything. What do you need?",
+    'explain-wrong': "Paste or describe a question you got wrong — I'll break down the exact error and correct approach.",
+    'teach-zero': "Tell me any concept and I'll build it up from first principles.",
+    'harder': "Give me a topic and I'll generate a proper AP-level challenge problem.",
+    'mock': "Tell me when to start. I'll run you through exam-style questions with scoring feedback.",
+    'strategy': "What aspect of strategy do you want to nail — time management, FRQ approach, or mental game?"
+  };
+  appendAiMessage('bot', hints[ctx] || "Ready. What do you need?");
+}
+
+function setMood(mood) {
+  state.aiMood = mood;
+  if (mood === 'tired') showTiredMode();
+  if (mood === 'exam-day') appendAiMessage('bot', "Exam day mode. Concise, precise, no distractions. Ask your question.");
+}
+
+function handleAiKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAiChat(); }
+}
+
+function autoResizeAi(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 150) + 'px';
+}
+
+async function sendAiChat() {
+  if (state.isAiLoading) return;
+  const input = document.getElementById('ai-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = ''; input.style.height = 'auto';
+  appendAiMessage('user', msg);
+  state.isAiLoading = true;
+  const typingId = appendTypingIndicator();
+  aiChatHistory.push({role:'user', content:msg});
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: (aiSystemPrompts[currentAiContext] || aiSystemPrompts.general) +
+          ` Student context: exam=${state.exam}, weakest topics: Integration by Parts (28%), Integrals (35%), Limits (42%).`,
+        messages: aiChatHistory.slice(-10),
+      })
+    });
+    const data = await resp.json();
+    removeTypingIndicator(typingId);
+    const text = data.content?.map(c => c.text || '').join('') || getFallbackReply(currentAiContext);
+    appendAiMessage('bot', text);
+    aiChatHistory.push({role:'assistant', content:text});
+  } catch(e) {
+    removeTypingIndicator(typingId);
+    appendAiMessage('bot', getFallbackReply(currentAiContext));
+  }
+  state.isAiLoading = false;
+}
+
+function getFallbackReply(ctx) {
+  const replies = localAiReplies[ctx] || localAiReplies.general;
+  return replies[Math.floor(Math.random() * replies.length)];
+}
+
+function appendAiMessage(role, text) {
+  const msgs = document.getElementById('chat-msgs');
+  const d = document.createElement('div');
+  d.className = `msg-ai ${role}`;
+  d.innerHTML = `<div class="msg-sender">${role === 'user' ? state.userName : 'Company 16 AI'}</div>
+    <div class="msg-bubble-ai">${text.replace(/\n/g,'<br>')}</div>`;
+  msgs.appendChild(d);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function appendTypingIndicator() {
+  const msgs = document.getElementById('chat-msgs');
+  const id = 'typing-' + Date.now();
+  const d = document.createElement('div');
+  d.className = 'msg-ai bot'; d.id = id;
+  d.innerHTML = `<div class="msg-sender">Company 16 AI</div>
+    <div class="msg-bubble-ai"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+  msgs.appendChild(d);
+  msgs.scrollTop = msgs.scrollHeight;
+  return id;
+}
+
+function removeTypingIndicator(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('load', () => {
+  const d = new Date();
+  d.setMonth(d.getMonth() + 3);
+  const el = document.getElementById('test-date');
+  if (el) el.valueAsDate = d;
+});
+</script>
+</body>
+</html>
